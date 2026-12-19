@@ -1,0 +1,54 @@
+<?php
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExamController;
+use App\Http\Controllers\MoneyController;
+use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\PanelController;
+use App\Http\Controllers\ProgressController;
+use App\Http\Controllers\PrintController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => redirect()->route('dashboard'));
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+});
+Route::middleware(['auth', 'madrasa'])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/switch-madrasa', [AuthController::class, 'switchMadrasa'])->name('switch-madrasa');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/madrasas', [DashboardController::class, 'madrasas'])->name('madrasas');
+    Route::post('/madrasas', [DashboardController::class, 'storeMadrasa']);
+    Route::post('/madrasas/{madrasa}/toggle', [DashboardController::class, 'toggleMadrasa']);
+    Route::get('/students', [PanelController::class, 'students'])->name('students');
+    Route::post('/students', [PanelController::class, 'storeStudent']);
+    Route::get('/students/{student}', [PanelController::class, 'showStudent'])->name('students.show');
+    Route::get('/staff', [PanelController::class, 'staff'])->name('staff');
+    Route::post('/staff', [PanelController::class, 'storeStaff']);
+    Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance');
+    Route::post('/attendance', [AttendanceController::class, 'store']);
+    Route::get('/money', [MoneyController::class, 'index'])->name('money');
+    Route::post('/money/structures', [MoneyController::class, 'storeStructure']);
+    Route::post('/money/structures/{structure}/toggle', [MoneyController::class, 'toggleStructure']);
+    Route::post('/money/generate', [MoneyController::class, 'generate']);
+    Route::post('/money/invoices', [MoneyController::class, 'storeInvoice']);
+    Route::post('/money/invoices/{invoice}/pay', [MoneyController::class, 'pay']);
+    Route::post('/money/invoices/{invoice}/discount', [MoneyController::class, 'discount']);
+    Route::post('/money/ledger', [MoneyController::class, 'storeLedger']);
+    Route::get('/progress', [ProgressController::class, 'index'])->name('progress');
+    Route::post('/progress', [ProgressController::class, 'store']);
+    Route::get('/exams', [ExamController::class, 'index'])->name('exams');
+    Route::post('/exams', [ExamController::class, 'store']);
+    Route::post('/exams/{exam}/marks', [ExamController::class, 'storeMarks']);
+    Route::post('/exams/{exam}/publish', [ExamController::class, 'togglePublish']);
+    Route::get('/notices', [NoticeController::class, 'index'])->name('notices');
+    Route::post('/notices', [NoticeController::class, 'store']);
+    Route::delete('/notices/{notice}', [NoticeController::class, 'destroy']);
+    Route::get('/print/receipt/{payment}', [PrintController::class, 'receipt'])->name('print.receipt');
+    Route::get('/print/accounts', [PrintController::class, 'accounts'])->name('print.accounts');
+    Route::get('/print/attendance', [PrintController::class, 'attendance'])->name('print.attendance');
+    Route::get('/print/report-card/{exam}/{student}', [PrintController::class, 'reportCard'])->name('print.report-card');
+    Route::get('/guardian', [PanelController::class, 'guardian'])->name('guardian');
+});

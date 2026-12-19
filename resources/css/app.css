@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@source '../js/**/*.jsx';
+@theme {
+    --font-sans: 'Hind Siliguri', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
+    --color-deep: #062e22;
+    --color-pine: #0b4a36;
+    --color-gold: #c9a227;
+    --color-cream: #f7f3e8;
+}
+body { background: #f7f3e8; color: #12241c; font-family: var(--font-sans); }
+input, select { @apply w-full rounded-xl border border-emerald-900/20 bg-white px-3 py-2.5 outline-none focus:border-emerald-700; }
+.btn { @apply inline-flex items-center justify-center rounded-xl bg-[#0b4a36] px-4 py-2.5 font-semibold text-white active:scale-[.98] transition; }
+.btn-gold { @apply bg-[#c9a227] text-[#062e22]; }
+.card { @apply rounded-2xl bg-white p-4 shadow-sm border border-emerald-900/10; }

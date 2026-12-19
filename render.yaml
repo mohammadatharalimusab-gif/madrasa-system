@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: madrasa-system
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_URL
+        value: https://madrasa-system.onrender.com
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
