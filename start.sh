@@ -13,4 +13,4 @@ touch database/database.sqlite
 php artisan key:generate --force --no-interaction || true
 php artisan migrate:fresh --seed --force --no-interaction
 php artisan config:clear --no-interaction || true
-exec php -S 0.0.0.0:${PORT:-10000} -t public public/index.php
+exec php -S 0.0.0.0:${PORT:-10000} -t public server.php
