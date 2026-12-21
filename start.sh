@@ -21,4 +21,4 @@ php artisan migrate --force --no-interaction
 php artisan tinker --execute="if (\\App\\Models\\User::count() === 0) { \\Illuminate\\Support\\Facades\\Artisan::call('db:seed', ['--force' => true]); }" --no-interaction
 php artisan storage:link --no-interaction || true
 php artisan config:clear --no-interaction || true
-exec php -S 0.0.0.0:${PORT:-10000} -t public public/index.php
+exec php -S 0.0.0.0:${PORT:-10000} -t public server.php
