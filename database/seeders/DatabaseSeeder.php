@@ -1,5 +1,7 @@
 <?php
 namespace Database\Seeders;
+use App\Models\AdmissionApplication;
+use App\Models\AdmissionPayment;
 use App\Models\AttendanceMark;
 use App\Models\AttendanceSession;
 use App\Models\FeeInvoice;
@@ -16,6 +18,7 @@ use App\Models\User;
 use App\Services\MadrasaRoles;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class DatabaseSeeder extends Seeder
 {
@@ -40,6 +43,7 @@ class DatabaseSeeder extends Seeder
         $treasurer = $mk('কোষাধ্যক্ষ', 'treasurer@demo.test');
         $teacher = $mk('উস্তাদ', 'teacher@demo.test');
         $guardian = $mk('গার্জিয়ান', 'guardian@demo.test');
+        $guardian->update(['phone' => '01712345678']);
         $principalB = $mk('প্রধান (কিতাব)', 'principal-b@demo.test');
         MadrasaRoles::attach($a, $principal, 'madrasa_admin');
         MadrasaRoles::attach($a, $treasurer, 'treasurer');
@@ -52,14 +56,26 @@ class DatabaseSeeder extends Seeder
             Student::updateOrCreate(
                 ['madrasa_id' => $a->id, 'admission_no' => 'A-' . ($i + 1)],
                 ['name' => $n, 'department' => 'hifz', 'class_name' => 'হিফজ বিভাগ',
+                 'roll_no' => (string) ($i + 1),
                  'guardian_user_id' => $i === 0 ? $guardian->id : null]
             );
         }
         foreach (['ইব্রাহিম', 'খাদিজা'] as $i => $n) {
             Student::updateOrCreate(
                 ['madrasa_id' => $b->id, 'admission_no' => 'B-' . ($i + 1)],
-                ['name' => $n, 'department' => 'kitab', 'class_name' => 'মিশকাত']
+                ['name' => $n, 'department' => 'kitab', 'class_name' => 'মিশকাত',
+                 'roll_no' => (string) ($i + 1)]
             );
+        }
+
+        // Demo student photo so guardian/list/profile show a real photo.
+        $demoPhoto = public_path('images/demo-student.svg');
+        if (is_file($demoPhoto)) {
+            $path = 'students/' . $a->id . '/demo-student.svg';
+            Storage::disk('public')->put($path, file_get_contents($demoPhoto));
+            Student::withoutGlobalScope('madrasa')
+                ->where('madrasa_id', $a->id)->where('guardian_user_id', $guardian->id)
+                ->update(['photo_path' => $path]);
         }
 
         // Demo attendance: last 7 days, varied statuses.
@@ -177,6 +193,34 @@ class DatabaseSeeder extends Seeder
              'published_at' => null, 'created_by' => $principal->id])
             ->subjects()->updateOrCreate(['name_key' => 'হিফজ'],
                 ['madrasa_id' => $a->id, 'name' => 'হিফজ', 'total_marks' => 100, 'pass_marks' => 33, 'sort' => 0]);
+
+        // Demo ভর্তি: one per stage so the flow is visible in the demo.
+        FeeStructure::updateOrCreate(
+            ['madrasa_id' => $a->id, 'department' => 'hifz', 'class_name' => 'হিফজ বিভাগ', 'name' => 'ভর্তি ফি'],
+            ['amount' => 200000, 'fund' => 'general', 'is_active' => true]);
+        $office = $mk('অফিস স্টাফ', 'office@demo.test');
+        MadrasaRoles::attach($a, $office, 'office');
+        $admSeed = [
+            ['মুহাম্মদ রাফি', '01811111111', 'submitted', null, 0],
+            ['আব্দুর রহমান', '01822222222', 'primary_approved', 200000, 0],
+            ['ইসমাইল হোসেন', '01833333333', 'primary_approved', 200000, 200000],
+        ];
+        foreach ($admSeed as [$name, $phone, $status, $fee, $paid]) {
+            $app = AdmissionApplication::updateOrCreate(
+                ['madrasa_id' => $a->id, 'guardian_phone' => $phone],
+                ['name' => $name, 'department' => 'hifz', 'class_name' => 'হিফজ বিভাগ',
+                 'guardian_name' => 'অভিভাবক', 'status' => $status, 'fee_amount' => $fee,
+                 'primary_approved_by' => $status === 'submitted' ? null : $principal->id,
+                 'primary_approved_at' => $status === 'submitted' ? null : now(),
+                 'created_by' => $office->id]);
+            if ($paid > 0) {
+                AdmissionPayment::updateOrCreate(
+                    ['madrasa_id' => $a->id, 'idempotency_key' => 'seed-admission-' . $app->id],
+                    ['admission_application_id' => $app->id, 'amount' => $paid, 'method' => 'cash',
+                     'paid_at' => now()->toDateString(), 'receipt_no' => 'R-' . $a->id . '-SEEDA1',
+                     'received_by' => $treasurer->id]);
+            }
+        }
 
         // Demo notices: pinned all, guardians, teachers, class, global, expired.
         $noticeSeed = [

@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -25,6 +26,8 @@ Route::middleware(['auth', 'madrasa'])->group(function () {
     Route::get('/students', [PanelController::class, 'students'])->name('students');
     Route::post('/students', [PanelController::class, 'storeStudent']);
     Route::get('/students/{student}', [PanelController::class, 'showStudent'])->name('students.show');
+    Route::post('/students/{student}/photo', [PanelController::class, 'updateStudentPhoto']);
+    Route::post('/students/{student}', [PanelController::class, 'updateStudent']);
     Route::get('/staff', [PanelController::class, 'staff'])->name('staff');
     Route::post('/staff', [PanelController::class, 'storeStaff']);
     Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance');
@@ -50,5 +53,12 @@ Route::middleware(['auth', 'madrasa'])->group(function () {
     Route::get('/print/accounts', [PrintController::class, 'accounts'])->name('print.accounts');
     Route::get('/print/attendance', [PrintController::class, 'attendance'])->name('print.attendance');
     Route::get('/print/report-card/{exam}/{student}', [PrintController::class, 'reportCard'])->name('print.report-card');
+    Route::get('/admissions', [AdmissionController::class, 'index'])->name('admissions');
+    Route::post('/admissions', [AdmissionController::class, 'store']);
+    Route::get('/admissions/{application}', [AdmissionController::class, 'show'])->name('admissions.show');
+    Route::post('/admissions/{application}/primary-approve', [AdmissionController::class, 'primaryApprove']);
+    Route::post('/admissions/{application}/reject', [AdmissionController::class, 'reject']);
+    Route::post('/admissions/{application}/pay', [AdmissionController::class, 'pay']);
+    Route::post('/admissions/{application}/final-approve', [AdmissionController::class, 'finalApprove']);
     Route::get('/guardian', [PanelController::class, 'guardian'])->name('guardian');
 });

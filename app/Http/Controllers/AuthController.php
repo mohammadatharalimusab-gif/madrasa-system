@@ -23,7 +23,8 @@ class AuthController extends Controller
         MadrasaRoles::audit(null, Auth::id(), 'auth.login', ['ip' => $request->ip()]);
         $user = Auth::user();
         if (!$user->is_super_admin) {
-            $m = $user->madrasas()->first();
+            $m = $user->madrasas()->get()->first(fn ($x) => $x->isActive())
+                ?? $user->madrasas()->first();
             if ($m) $request->session()->put('current_madrasa_id', $m->id);
         }
         return redirect()->route('dashboard');
@@ -40,7 +41,9 @@ class AuthController extends Controller
     {
         $data = $request->validate(['madrasa_id' => 'required|integer']);
         $user = $request->user();
-        if (!$user->is_super_admin && !$user->madrasas()->where('madrasas.id', $data['madrasa_id'])->exists()) {
+        if ($user->is_super_admin) {
+            abort_unless(\App\Models\Madrasa::whereKey($data['madrasa_id'])->exists(), 404);
+        } elseif (!$user->madrasas()->where('madrasas.id', $data['madrasa_id'])->exists()) {
             abort(403);
         }
         $request->session()->put('current_madrasa_id', (int) $data['madrasa_id']);

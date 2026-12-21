@@ -76,7 +76,7 @@ class ExamController extends Controller
                 'exam' => $exam->toApi(),
                 'subject_id' => $subject?->id,
                 'students' => $students->map(fn ($s) => [
-                    'id' => $s->id, 'name' => $s->name, 'admission_no' => $s->admission_no,
+                    'id' => $s->id, 'name' => $s->name, 'admission_no' => $s->admission_no, 'roll_no' => $s->roll_no,
                     'marks' => isset($marks[$s->id]) ? $marks[$s->id]->marks : null,
                     'is_absent' => isset($marks[$s->id]) ? (bool) $marks[$s->id]->is_absent : false,
                     'entered' => isset($marks[$s->id]),

@@ -301,8 +301,8 @@ class FeesAuditTest extends TestCase
                 ->where('report.due_total_all', 50000));
         // Dashboard keeps paisa instead of rounding to whole taka.
         $this->as($this->principal)->get('/dashboard')->assertOk()
-            ->assertInertia(fn ($p) => $p->where('stats.collected_month', '৳1,000.50')
-                ->where('stats.due_total', '৳500'));
+            ->assertInertia(fn ($p) => $p->where('stats.collected_month', '৳১,০০০.৫০')
+                ->where('stats.due_total', '৳৫০০'));
     }
 
     public function test_wrong_structure_can_be_switched_off_before_billing(): void

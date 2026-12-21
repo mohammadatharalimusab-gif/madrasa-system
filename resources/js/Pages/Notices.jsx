@@ -1,6 +1,7 @@
 import Layout from '../Layouts/Layout';
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { bnDate } from '../Components/ui';
 
 const DEPT = { hifz: 'হিফজ', kitab: 'কিতাব', alia: 'আলিয়া', nurani: 'নূরানি' };
 const AUD = { all: 'সবার জন্য', guardians: 'গার্জিয়ানদের জন্য', teachers: 'শিক্ষক ও স্টাফদের জন্য', class: 'নির্দিষ্ট শ্রেণির জন্য' };
@@ -13,7 +14,7 @@ function CreateNotice({ classes, isSuper }) {
         idempotency_key: Math.random().toString(36).slice(2) + Date.now(),
     });
     if (!open) return (
-        <button className="rounded-xl bg-[#062e22] text-white font-semibold px-4 py-3 w-full sm:w-auto mb-4"
+        <button className="rounded-xl bg-[#0b6b57] text-white font-semibold px-4 py-3 w-full sm:w-auto mb-4"
             onClick={() => setOpen(true)}>+ নতুন নোটিশ দিন</button>
     );
     return (
@@ -63,8 +64,8 @@ function CreateNotice({ classes, isSuper }) {
             </label>
             {Object.values(form.errors).map((e, i) => <p key={i} className="text-red-700 text-sm">{e}</p>)}
             <div className="flex gap-2">
-                <button disabled={form.processing} className="rounded-xl bg-[#062e22] text-white font-semibold px-5 py-3">নোটিশ দিন</button>
-                <button type="button" className="rounded-xl border px-5 py-3" onClick={() => setOpen(false)}>বাতিল</button>
+                <button disabled={form.processing} className="rounded-xl bg-[#0b6b57] text-white font-semibold px-5 py-3">নোটিশ দিন</button>
+                <button type="button" className="btn-outline" onClick={() => setOpen(false)}>বাতিল</button>
             </div>
         </form>
     );
@@ -77,20 +78,20 @@ export default function Notices({ notices, can_post, is_super_admin, classes }) 
             {!notices.length && <p className="opacity-60">এখন কোনো নোটিশ নেই।</p>}
             <div className="grid gap-3">
                 {notices.map((n) => (
-                    <article key={n.id} className={`card ${n.is_pinned ? 'border-2 !border-[#c9a227]' : ''} ${n.is_expired ? 'opacity-60' : ''}`}>
+                    <article key={n.id} className={`card ${n.is_pinned ? 'border-2 !border-[#0b6b57]' : ''} ${n.is_expired ? 'opacity-60' : ''}`}>
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                            <h2 className="font-bold text-lg">{n.is_pinned && '📌 '}{n.title}</h2>
+                            <h2 className="font-bold text-lg">{n.is_pinned && <span className="chip mr-1 bg-[#e8f3ef] text-[#084c3e]">পিন</span>}{n.title}</h2>
                             <div className="flex flex-wrap gap-1.5 text-xs">
-                                {n.is_global && <span className="rounded-full bg-[#062e22] text-white px-2.5 py-1 font-semibold">সব মাদ্রাসার নোটিশ</span>}
+                                {n.is_global && <span className="rounded-full bg-[#0b6b57] text-white px-2.5 py-1 font-semibold">সব মাদ্রাসার নোটিশ</span>}
                                 <span className="rounded-full bg-emerald-100 px-2.5 py-1 font-semibold">{n.audience_label}</span>
-                                {n.audience === 'class' && <span className="rounded-full bg-stone-200 px-2.5 py-1">{DEPT[n.department]}{n.class_name ? ` · ${n.class_name}` : ' · সব শ্রেণি'}</span>}
+                                {n.audience === 'class' && <span className="rounded-full bg-slate-200 px-2.5 py-1">{DEPT[n.department]}{n.class_name ? ` · ${n.class_name}` : ' · সব শ্রেণি'}</span>}
                                 {n.is_expired && <span className="rounded-full bg-red-100 text-red-900 px-2.5 py-1 font-semibold">মেয়াদ শেষ</span>}
                             </div>
                         </div>
                         <p className="mt-2 whitespace-pre-wrap">{n.body}</p>
                         <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm opacity-70">
-                            <span>{n.author || ''} · {n.created_at}{n.expires_on ? ` · মেয়াদ ${n.expires_on}` : ''}</span>
-                            {can_post && (
+                            <span>{n.author || ''} · {bnDate(n.created_at)}{n.expires_on ? ` · মেয়াদ ${bnDate(n.expires_on)}` : ''}</span>
+                            {can_post && (!n.is_global || is_super_admin) && (
                                 <button className="text-red-700 font-semibold underline"
                                     onClick={() => { if (confirm('নোটিশটি মুছে ফেলবেন?')) router.delete(`/notices/${n.id}`, { preserveScroll: true }); }}>
                                     মুছুন</button>

@@ -19,7 +19,8 @@ class NoticeController extends Controller
     }
     private function canPost(Request $r): bool
     {
-        return $r->user()->is_super_admin || $this->isPrincipal($r);
+        return $r->user()->is_super_admin || $this->isPrincipal($r)
+            || $r->user()->can('notices.manage');
     }
 
     public function index(Request $request)

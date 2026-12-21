@@ -4,6 +4,8 @@ COPY package.json package-lock.json vite.config.js ./
 RUN npm ci --ignore-scripts
 COPY resources resources
 COPY public public
+COPY scripts scripts
+RUN node scripts/fetch-fonts.mjs
 RUN npm run build
 
 FROM php:8.4-cli
@@ -16,6 +18,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
 COPY . .
 COPY --from=assets /app/public/build public/build
+COPY --from=assets /app/public/fonts public/fonts
 RUN cp -n .env.example .env; php artisan package:discover --ansi || true; \
     mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache database; \
     chmod -R 777 storage bootstrap/cache database

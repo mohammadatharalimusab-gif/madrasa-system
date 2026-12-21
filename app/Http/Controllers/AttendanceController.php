@@ -58,8 +58,8 @@ class AttendanceController extends Controller
             'filters' => ['department' => $data['department'] ?? '', 'class_name' => $data['class_name'] ?? ''],
             'classes' => $classes,
             'students' => $students->map(fn ($s) => [
-                'id' => $s->id, 'name' => $s->name, 'admission_no' => $s->admission_no,
-                'department' => $s->department, 'class_name' => $s->class_name,
+                'id' => $s->id, 'name' => $s->name, 'admission_no' => $s->admission_no, 'roll_no' => $s->roll_no,
+                'department' => $s->department, 'class_name' => $s->class_name, 'photo_url' => $s->photo_url,
                 'status' => $marks[$s->id]->status ?? null,
                 'note' => $marks[$s->id]->note ?? '',
             ])->values(),

@@ -51,8 +51,8 @@ class ProgressController extends Controller
             'filters' => ['department' => $data['department'] ?? '', 'class_name' => $data['class_name'] ?? ''],
             'classes' => $classes,
             'students' => $students->map(fn ($s) => [
-                'id' => $s->id, 'name' => $s->name, 'admission_no' => $s->admission_no,
-                'department' => $s->department, 'class_name' => $s->class_name,
+                'id' => $s->id, 'name' => $s->name, 'admission_no' => $s->admission_no, 'roll_no' => $s->roll_no,
+                'department' => $s->department, 'class_name' => $s->class_name, 'photo_url' => $s->photo_url,
                 'entries' => ($entries[$s->id] ?? collect())->map(fn ($e) => $e->toApi())->values(),
             ])->values(),
             'summary' => [

@@ -85,8 +85,8 @@ class FeesTest extends TestCase
                 ->has('payments', 1));
         // Principal dashboard: month collection, total dues, defaulter count.
         $this->as($this->principal)->get('/dashboard')->assertOk()
-            ->assertInertia(fn ($p) => $p->where('stats.collected_month', '৳1,500')
-                ->where('stats.due_total', '৳1,500')->where('stats.defaulters', 1));
+            ->assertInertia(fn ($p) => $p->where('stats.collected_month', '৳১,৫০০')
+                ->where('stats.due_total', '৳১,৫০০')->where('stats.defaulters', 1));
     }
 
     public function test_payment_idempotent_no_double_count_and_ledger_once(): void

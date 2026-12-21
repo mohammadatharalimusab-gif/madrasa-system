@@ -4,6 +4,7 @@ use App\Models\AttendanceMark;
 use App\Models\FeeInvoice;
 use App\Models\FeePayment;
 use App\Models\Madrasa;
+use App\Models\Notice;
 use App\Models\Student;
 use App\Services\MadrasaRoles;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ class DashboardController extends Controller
         if ($paisa % 100 !== 0) {
             $text .= '.' . str_pad((string) ($paisa % 100), 2, '0', STR_PAD_LEFT);
         }
-        return $text;
+        // Bengali numerals everywhere money is shown.
+        return strtr($text, ['0'=>'০','1'=>'১','2'=>'২','3'=>'৩','4'=>'৪','5'=>'৫','6'=>'৬','7'=>'৭','8'=>'৮','9'=>'৯']);
     }
 
     public function index(Request $request)
@@ -59,7 +61,31 @@ class DashboardController extends Controller
                     ->where('status', 'absent')->count();
             }
         }
-        return Inertia::render('Dashboard', ['role' => $role, 'stats' => $stats]);
+        $madrasa = $currentId ? Madrasa::find($currentId) : null;
+        $notice = Notice::visibleTo($user, $currentId, false)
+            ->orderByDesc('is_pinned')->latest('id')->first();
+        $child = null;
+        if ($role === 'guardian') {
+            $c = Student::where('guardian_user_id', $user->id)->first();
+            if ($c) {
+                $child = [
+                    'id' => $c->id, 'name' => $c->name, 'photo_url' => $c->photo_url,
+                    'department' => $c->department, 'class_name' => $c->class_name,
+                    'admission_no' => $c->admission_no, 'roll_no' => $c->roll_no,
+                    'today_status' => AttendanceMark::withoutGlobalScope('madrasa')
+                        ->where('student_id', $c->id)->where('date', now()->toDateString())->value('status'),
+                    'due' => self::taka((int) FeeInvoice::withoutGlobalScope('madrasa')
+                        ->withSum('payments', 'amount')->where('student_id', $c->id)
+                        ->get()->sum(fn ($i) => $i->dueAmount())),
+                ];
+            }
+        }
+        return Inertia::render('Dashboard', [
+            'role' => $role, 'stats' => $stats,
+            'madrasaName' => $madrasa?->name,
+            'latestNotice' => $notice ? ['title' => $notice->title, 'body' => $notice->body] : null,
+            'child' => $child,
+        ]);
     }
 
     // Super admin: madrasas

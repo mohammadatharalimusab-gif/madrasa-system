@@ -85,7 +85,7 @@ class Exam extends Model
                 : self::gradeFor($rawPercent))
                 : ['grade' => '—', 'division' => 'অসম্পূর্ণ'];
             return [
-                'student_id' => $s->id, 'student_name' => $s->name, 'admission_no' => $s->admission_no,
+                'student_id' => $s->id, 'student_name' => $s->name, 'admission_no' => $s->admission_no, 'roll_no' => $s->roll_no,
                 'department' => $s->department, 'class_name' => $s->class_name,
                 'subjects' => $rows->all(), 'obtained' => $obtained, 'total_possible' => $totalPossible,
                 'percent' => $percent, 'complete' => $complete, 'entered_subjects' => $entered,

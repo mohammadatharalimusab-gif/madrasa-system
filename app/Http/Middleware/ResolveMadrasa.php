@@ -12,10 +12,15 @@ class ResolveMadrasa
         if ($user && !$user->is_super_admin) {
             $id = (int) $request->session()->get('current_madrasa_id', 0);
             $member = $id ? $user->madrasas()->where('madrasas.id', $id)->first() : null;
-            if (!$member) {
-                $member = $user->madrasas()->first();
-                $id = $member?->id;
-                if ($id) $request->session()->put('current_madrasa_id', $id);
+            if (!$member || !$member->isActive()) {
+                // Current madrasa disabled: fall back to another active one
+                // the user belongs to instead of locking them out entirely.
+                $active = $user->madrasas()->get()->first(fn ($x) => $x->isActive());
+                if ($active) {
+                    $member = $active;
+                    $id = $active->id;
+                    $request->session()->put('current_madrasa_id', $id);
+                }
             }
             if ($member && !$member->isActive()) {
                 abort(403, 'এই মাদ্রাসার অ্যাক্সেস বন্ধ আছে।');

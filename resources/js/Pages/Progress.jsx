@@ -1,6 +1,7 @@
 import Layout from '../Layouts/Layout';
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { bn, bnDate, StudentAvatar } from '../Components/ui';
 
 const DEPT = { hifz: 'হিফজ', kitab: 'কিতাব', alia: 'আলিয়া', nurani: 'নূরানি' };
 export const TYPE_LABEL = { sabak: 'সবক', sabqi: 'সবকি', amukhta: 'আমুখতা', subject: 'বিষয়' };
@@ -14,14 +15,14 @@ export function ProgressSummary({ summary }) {
     if (!summary) return null;
     return (
         <div className="flex flex-wrap gap-2 text-sm mt-2">
-            {summary.current_para && <span className="rounded-full bg-emerald-100 px-3 py-1">চলমান পারা {summary.current_para}</span>}
-            <span className="rounded-full bg-stone-200 px-3 py-1">এই মাসে {summary.month_days} দিন · {summary.month_entries} বার শুনিয়েছে</span>
-            <span className="rounded-full bg-stone-200 px-3 py-1">ভুল মোট {summary.month_mistakes}</span>
+            {summary.current_para && <span className="rounded-full bg-emerald-100 px-3 py-1">চলমান পারা {bn(summary.current_para)}</span>}
+            <span className="rounded-full bg-slate-200 px-3 py-1">এই মাসে {bn(summary.month_days)} দিন · {bn(summary.month_entries)} বার শুনিয়েছে</span>
+            <span className="rounded-full bg-slate-200 px-3 py-1">ভুল মোট {bn(summary.month_mistakes)}</span>
             {Object.entries(QUALITY_LABEL).map(([k, label]) => summary.quality_counts?.[k] > 0 && (
-                <span key={k} className={`rounded-full px-3 py-1 ${QUALITY_CLASS[k]}`}>{label} {summary.quality_counts[k]}</span>
+                <span key={k} className={`rounded-full px-3 py-1 ${QUALITY_CLASS[k]}`}>{label} {bn(summary.quality_counts[k])}</span>
             ))}
             {(summary.subjects || []).map((s) => (
-                <span key={s.subject} className="rounded-full bg-sky-100 px-3 py-1">{s.subject}{s.lesson ? ` · ${s.lesson}` : ''}</span>
+                <span key={s.subject} className="rounded-full bg-slate-100 px-3 py-1">{s.subject}{s.lesson ? ` · ${s.lesson}` : ''}</span>
             ))}
         </div>
     );
@@ -32,8 +33,8 @@ export function ProgressList({ entries }) {
     return (
         <div className="mt-2 grid gap-1 text-sm">
             {entries.map((e) => (
-                <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 py-1">
-                    <span>{e.date} · <b>{e.type_label}</b> · {e.range}{e.mistakes > 0 ? ` · ভুল ${e.mistakes}` : ''}{e.note ? ` · ${e.note}` : ''}</span>
+                <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-1">
+                    <span>{bnDate(e.date)} · <b>{e.type_label}</b> · {e.range}{e.mistakes > 0 ? ` · ভুল ${bn(e.mistakes)}` : ''}{e.note ? ` · ${e.note}` : ''}</span>
                     <span className={`rounded-full px-2.5 py-0.5 font-semibold ${QUALITY_CLASS[e.quality]}`}>{e.quality_label}</span>
                 </div>
             ))}
@@ -82,8 +83,8 @@ export default function Progress({ date, filters, classes, students, summary, ca
             <div className="card mb-4 grid gap-3">
                 <div className="grid grid-cols-2 gap-3">
                     <label className="text-sm font-semibold">তারিখ
-                        <input type="date" value={date} max={new Date().toISOString().slice(0, 10)}
-                            onChange={(e) => reload({ date: e.target.value })} />
+                        <input type="date" value={date} max={new Date().toLocaleDateString('en-CA')}
+                            onChange={(e) => e.target.value && reload({ date: e.target.value })} />
                     </label>
                     <label className="text-sm font-semibold">শ্রেণি/জামাত
                         <select value={`${filters.department}|${filters.class_name}`}
@@ -98,8 +99,8 @@ export default function Progress({ date, filters, classes, students, summary, ca
                     </label>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
-                    <span className="rounded-full bg-emerald-100 px-3 py-1">শুনিয়েছে {summary.entered} জন</span>
-                    <span className="rounded-full bg-stone-200 px-3 py-1">বাকি {summary.remaining} জন</span>
+                    <span className="rounded-full bg-emerald-100 px-3 py-1">শুনিয়েছে {bn(summary.entered)} জন</span>
+                    <span className="rounded-full bg-slate-200 px-3 py-1">বাকি {bn(summary.remaining)} জন</span>
                 </div>
             </div>
 
@@ -114,7 +115,7 @@ export default function Progress({ date, filters, classes, students, summary, ca
                     <div className="grid grid-cols-4 gap-2">
                         {Object.entries(TYPE_LABEL).map(([k, label]) => (
                             <button type="button" key={k} onClick={() => form.setData('type', k)}
-                                className={`rounded-xl border px-2 py-2.5 font-semibold min-h-11 ${form.data.type === k ? 'bg-[#0b4a36] text-white border-[#0b4a36]' : 'bg-white border-stone-300'}`}>
+                                className={`rounded-xl border px-2 py-2.5 font-semibold min-h-11 ${form.data.type === k ? 'bg-[#0b6b57] text-white border-[#0b6b57]' : 'bg-white border-slate-300'}`}>
                                 {label}
                             </button>
                         ))}
@@ -155,7 +156,7 @@ export default function Progress({ date, filters, classes, students, summary, ca
                     <div className="grid grid-cols-4 gap-2">
                         {Object.entries(QUALITY_LABEL).map(([k, label]) => (
                             <button type="button" key={k} onClick={() => form.setData('quality', k)}
-                                className={`rounded-xl border px-2 py-2.5 font-semibold min-h-11 ${form.data.quality === k ? 'bg-[#c9a227] border-[#c9a227] text-[#062e22]' : 'bg-white border-stone-300'}`}>
+                                className={`rounded-xl border px-2 py-2.5 font-semibold min-h-11 ${form.data.quality === k ? 'bg-[#0b6b57] border-[#0b6b57] text-white' : 'bg-white border-slate-300'}`}>
                                 {label}
                             </button>
                         ))}
@@ -178,9 +179,10 @@ export default function Progress({ date, filters, classes, students, summary, ca
                 {students.map((s) => (
                     <div key={s.id} className="card">
                         <div className="flex items-center justify-between gap-2">
-                            <div>
+                            <StudentAvatar student={s} />
+                            <div className="flex-1 min-w-0">
                                 <b>{s.name}</b>
-                                <div className="text-sm opacity-70">{DEPT[s.department]} · {s.class_name || '-'} · ভর্তি {s.admission_no}</div>
+                                <div className="text-sm opacity-70">{DEPT[s.department]} · {s.class_name || '-'}{s.roll_no ? ` · রোল ${bn(s.roll_no)}` : ''} · ভর্তি {bn(s.admission_no)}</div>
                             </div>
                             {canManage && <button className="btn btn-gold" onClick={() => pick(s, s.entries[0])}>পড়া লিখুন</button>}
                         </div>

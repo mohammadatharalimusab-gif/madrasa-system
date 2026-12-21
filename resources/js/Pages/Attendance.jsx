@@ -1,6 +1,7 @@
 import Layout from '../Layouts/Layout';
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { bn, StudentAvatar } from '../Components/ui';
 
 const DEPT = { hifz: 'হিফজ', kitab: 'কিতাব', alia: 'আলিয়া', nurani: 'নূরানি' };
 const STATUS = [
@@ -28,11 +29,11 @@ export default function Attendance({ date, filters, classes, students, summary, 
     };
 
     return (
-        <Layout title="হাজিরা"><div className="mb-3"><a className="underline text-emerald-800 font-semibold" target="_blank" href={`/print/attendance?month=${date.slice(0,7)}&department=${filters.department}&class_name=${encodeURIComponent(filters.class_name)}`}>🖨️ মাসিক হাজিরা রিপোর্ট প্রিন্ট</a></div>
+        <Layout title="হাজিরা"><div className="mb-3"><a className="font-bold text-[#0b6b57] font-semibold" target="_blank" href={`/print/attendance?month=${date.slice(0,7)}&department=${filters.department}&class_name=${encodeURIComponent(filters.class_name)}`}>মাসিক হাজিরা রিপোর্ট প্রিন্ট</a></div>
             <div className="card mb-4 grid gap-3">
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     <label className="text-sm font-semibold">তারিখ
-                        <input type="date" value={date} onChange={(e) => reload({ date: e.target.value })} />
+                        <input type="date" value={date} max={new Date().toLocaleDateString('en-CA')} onChange={(e) => e.target.value && reload({ date: e.target.value })} />
                     </label>
                     <label className="text-sm font-semibold">শ্রেণি/জামাত
                         <select value={`${filters.department}|${filters.class_name}`}
@@ -50,11 +51,11 @@ export default function Attendance({ date, filters, classes, students, summary, 
                     )}
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
-                    <span className="rounded-full bg-emerald-100 px-3 py-1">উপস্থিত {summary.present}</span>
-                    <span className="rounded-full bg-red-100 px-3 py-1">অনুপস্থিত {summary.absent}</span>
-                    <span className="rounded-full bg-amber-100 px-3 py-1">দেরি {summary.late}</span>
-                    <span className="rounded-full bg-sky-100 px-3 py-1">ছুটি {summary.leave}</span>
-                    <span className="rounded-full bg-stone-200 px-3 py-1">বাকি {summary.unmarked}</span>
+                    <span className="rounded-full bg-emerald-100 px-3 py-1">উপস্থিত {bn(summary.present)}</span>
+                    <span className="rounded-full bg-red-100 px-3 py-1">অনুপস্থিত {bn(summary.absent)}</span>
+                    <span className="rounded-full bg-amber-100 px-3 py-1">দেরি {bn(summary.late)}</span>
+                    <span className="rounded-full bg-slate-100 px-3 py-1">ছুটি {bn(summary.leave)}</span>
+                    <span className="rounded-full bg-slate-200 px-3 py-1">বাকি {bn(summary.unmarked)}</span>
                 </div>
             </div>
 
@@ -62,17 +63,17 @@ export default function Attendance({ date, filters, classes, students, summary, 
                 {students.map((s) => (
                     <div key={s.id} className="card">
                         <div className="flex items-center gap-3 mb-3">
-                            <div className="w-10 h-10 rounded-full bg-emerald-100 grid place-items-center font-bold text-[#0b4a36]">{s.name[0]}</div>
+                            <StudentAvatar student={s} />
                             <div className="flex-1 min-w-0">
                                 <div className="font-semibold truncate">{s.name}</div>
-                                <div className="text-sm opacity-70">{DEPT[s.department]} · {s.class_name || ''} · ভর্তি {s.admission_no}</div>
+                                <div className="text-sm opacity-70">{DEPT[s.department]} · {s.class_name || ''}{s.roll_no ? ` · রোল ${bn(s.roll_no)}` : ''} · ভর্তি {bn(s.admission_no)}</div>
                             </div>
                         </div>
                         <div className="grid grid-cols-4 gap-1.5">
                             {STATUS.map(([value, label, active]) => (
                                 <button key={value} type="button" disabled={!canManage}
                                     onClick={() => setStatus(s.id, value)}
-                                    className={`rounded-xl border px-1 py-2.5 text-sm font-semibold transition active:scale-95 ${marks[s.id]?.status === value ? active : 'bg-white border-emerald-900/20'}`}>
+                                    className={`rounded-xl border px-1 py-2.5 text-sm font-semibold transition active:scale-95 ${marks[s.id]?.status === value ? active : 'bg-white border-emerald-200'}`}>
                                     {label}
                                 </button>
                             ))}
@@ -85,9 +86,9 @@ export default function Attendance({ date, filters, classes, students, summary, 
                 ))}
                 {students.length === 0 && <p className="opacity-70">এই শ্রেণিতে কোনো ছাত্র নেই।</p>}
                 {canManage && students.length > 0 && (
-                    <div className="fixed bottom-16 md:bottom-4 inset-x-4 max-w-5xl mx-auto">
-                        <button className="btn w-full shadow-lg py-3.5 text-base" disabled={processing || marked === 0}>
-                            {processing ? 'সংরক্ষণ হচ্ছে…' : `হাজিরা সংরক্ষণ করুন (${marked}/${students.length})`}
+                    <div className="fixed bottom-24 md:bottom-4 inset-x-4 max-w-5xl mx-auto">
+                        <button className="btn-go w-full shadow-lg" disabled={processing || marked === 0}>
+                            {processing ? 'সংরক্ষণ হচ্ছে…' : `হাজিরা সংরক্ষণ করুন (${bn(marked)}/${bn(students.length)})`}
                         </button>
                     </div>
                 )}

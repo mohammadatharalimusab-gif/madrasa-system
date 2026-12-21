@@ -13,12 +13,16 @@ class MadrasaRoles
         'students.view', 'students.manage', 'attendance.view', 'attendance.manage',
         'money.view', 'money.manage', 'progress.view', 'progress.manage',
         'exams.view', 'exams.manage', 'staff.manage', 'notices.manage', 'guardian.view-own',
+        // ভর্তি: view = principal/office/treasurer, manage = enter application
+        // (principal/office), approve = both approvals + দাখিলা (principal only).
+        // Recording the fee reuses money.manage (treasurer/principal).
+        'admissions.view', 'admissions.manage', 'admissions.approve',
     ];
     public const ROLE_PERMISSIONS = [
         'madrasa_admin' => self::PERMISSIONS,
-        'treasurer' => ['money.view', 'money.manage'],
+        'treasurer' => ['money.view', 'money.manage', 'admissions.view'],
         'teacher' => ['students.view', 'attendance.view', 'attendance.manage', 'progress.view', 'progress.manage', 'exams.view', 'exams.manage'],
-        'office' => ['students.view', 'students.manage', 'notices.manage'],
+        'office' => ['students.view', 'students.manage', 'notices.manage', 'admissions.view', 'admissions.manage'],
         'guardian' => ['guardian.view-own'],
     ];
     public const ROLE_LABELS = [

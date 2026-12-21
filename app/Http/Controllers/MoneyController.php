@@ -42,13 +42,71 @@ class MoneyController extends Controller
     {
         $this->can($request, 'money.view');
         $m = $this->currentMadrasa();
-        $month = $request->validate(['month' => 'nullable|date_format:Y-m'])['month'] ?? now()->format('Y-m');
+        $validated = $request->validate([
+            'month' => 'nullable|date_format:Y-m',
+            'search' => 'nullable|string|max:100',
+            'year' => 'nullable|integer|min:2000|max:2100',
+        ]);
+        $month = $validated['month'] ?? now()->format('Y-m');
+        $year = (int) ($validated['year'] ?? now()->year);
+        $search = trim($validated['search'] ?? '');
+        // Let a treasurer type an admission number with Bengali digits too.
+        $searchNeedle = strtr($search, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4',
+            '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']);
 
-        $invoices = FeeInvoice::with('student:id,name,admission_no,class_name,department')->withSum('payments', 'amount')
-            ->where('month', $month)->latest('id')->get()
+        $invoices = FeeInvoice::with([
+                'student:id,name,admission_no,roll_no,class_name,department,guardian_user_id,photo_path',
+                'student.guardian:id,name,phone',
+            ])->withSum('payments', 'amount')
+            ->where('month', $month)
+            ->when($searchNeedle !== '', fn ($q) => $q->whereHas('student', fn ($s) => $s
+                ->where(fn ($w) => $w
+                    ->whereRaw('INSTR(LOWER(name), LOWER(?)) > 0', [$searchNeedle])
+                    ->orWhereRaw('INSTR(LOWER(admission_no), LOWER(?)) > 0', [$searchNeedle])
+                    ->orWhereRaw('INSTR(LOWER(roll_no), LOWER(?)) > 0', [$searchNeedle])
+                    ->orWhereRaw('INSTR(LOWER(class_name), LOWER(?)) > 0', [$searchNeedle])
+                    // Guardian name or mobile: treasurer may know either.
+                    ->orWhereHas('guardian', fn ($g) => $g
+                        ->where(fn ($gw) => $gw
+                            ->whereRaw('INSTR(LOWER(name), LOWER(?)) > 0', [$searchNeedle])
+                            ->orWhereRaw('INSTR(phone, ?) > 0', [$searchNeedle]))))))
+            ->latest('id')->get()
             ->map(fn ($i) => [
                 'id' => $i->id, 'title' => $i->title, 'month' => $i->month, 'fund' => $i->fund,
-                'student' => $i->student?->only(['id', 'name', 'admission_no', 'class_name', 'department']),
+                'student' => $i->student ? [
+                    ...$i->student->only(['id', 'name', 'admission_no', 'roll_no', 'class_name', 'department']),
+                    'guardian_name' => $i->student->guardian?->name,
+                    'guardian_phone' => $i->student->guardian?->phone, 'photo_url' => $i->student->photo_url,
+                ] : null,
+                'amount' => $i->amount, 'discount_amount' => $i->discount_amount,
+                'discount_reason' => $i->discount_reason,
+                'paid' => $i->paidAmount(), 'due' => $i->dueAmount(), 'status' => $i->status(),
+            ]);
+
+        // 12-month year view per student (জানুয়ারি–ডিসেম্বর boxes).
+        $yearInvoices = FeeInvoice::with([
+                'student:id,name,admission_no,roll_no,class_name,department,guardian_user_id,photo_path',
+                'student.guardian:id,name,phone',
+            ])->withSum('payments', 'amount')
+            ->where('month', 'like', $year . '-%')
+            ->when($searchNeedle !== '', fn ($q) => $q->whereHas('student', fn ($s) => $s
+                ->where(fn ($w) => $w
+                    ->whereRaw('INSTR(LOWER(name), LOWER(?)) > 0', [$searchNeedle])
+                    ->orWhereRaw('INSTR(LOWER(admission_no), LOWER(?)) > 0', [$searchNeedle])
+                    ->orWhereRaw('INSTR(LOWER(roll_no), LOWER(?)) > 0', [$searchNeedle])
+                    ->orWhereRaw('INSTR(LOWER(class_name), LOWER(?)) > 0', [$searchNeedle])
+                    ->orWhereHas('guardian', fn ($g) => $g
+                        ->where(fn ($gw) => $gw
+                            ->whereRaw('INSTR(LOWER(name), LOWER(?)) > 0', [$searchNeedle])
+                            ->orWhereRaw('INSTR(phone, ?) > 0', [$searchNeedle]))))))
+            ->orderBy('month')->orderBy('id')->get()
+            ->map(fn ($i) => [
+                'id' => $i->id, 'title' => $i->title, 'month' => $i->month, 'fund' => $i->fund,
+                'student' => $i->student ? [
+                    ...$i->student->only(['id', 'name', 'admission_no', 'roll_no', 'class_name', 'department']),
+                    'guardian_name' => $i->student->guardian?->name,
+                    'guardian_phone' => $i->student->guardian?->phone, 'photo_url' => $i->student->photo_url,
+                ] : null,
                 'amount' => $i->amount, 'discount_amount' => $i->discount_amount,
                 'discount_reason' => $i->discount_reason,
                 'paid' => $i->paidAmount(), 'due' => $i->dueAmount(), 'status' => $i->status(),
@@ -65,16 +123,37 @@ class MoneyController extends Controller
                 'net' => $income - $expense, 'balance' => LedgerEntry::fundBalance($fund)];
         }
 
+        // Month totals always describe the whole month, even while the
+        // invoice lists below are narrowed by the treasurer's search.
+        $monthInvoices = FeeInvoice::where('month', $month);
+        $invoiceTotal = (int) (clone $monthInvoices)->sum('amount');
+        $discountTotal = (int) (clone $monthInvoices)->sum('discount_amount');
+        $collected = (int) FeePayment::whereHas('invoice', fn ($q) => $q->where('month', $month))->sum('amount');
+        $defaultersCount = (clone $monthInvoices)
+            ->whereRaw('(amount - discount_amount) > COALESCE((SELECT SUM(amount) FROM fee_payments WHERE fee_payments.fee_invoice_id = fee_invoices.id), 0)')
+            ->count();
+        // “আজ কত উঠলো” — today's fee collection, whatever month is selected.
+        $todayPayments = FeePayment::whereDate('paid_at', today());
+        $todayCollected = (int) (clone $todayPayments)->sum('amount');
+        $todayCount = (clone $todayPayments)->count();
+
         return Inertia::render('Money', [
             'month' => $month,
+            'year' => $year,
+            'yearInvoices' => $yearInvoices,
+            'search' => $search,
             'structures' => FeeStructure::orderBy('department')->orderBy('class_name')->get(),
             'invoices' => $invoices,
             'students' => Student::where('status', 'active')->orderBy('name')
-                ->get(['id', 'name', 'admission_no', 'department', 'class_name']),
+                ->get(['id', 'name', 'admission_no', 'roll_no', 'department', 'class_name']),
             'payments' => FeePayment::with('student:id,name')
                 ->whereDate('paid_at', '>=', $month . '-01')
                 ->whereDate('paid_at', '<=', date('Y-m-t', strtotime($month . '-01')))
                 ->latest('id')->limit(50)->get()
+                ->map(fn ($p) => ['id' => $p->id, 'student' => $p->student?->name, 'amount' => $p->amount,
+                    'method' => $p->method, 'paid_at' => $p->paid_at->toDateString(), 'receipt_no' => $p->receipt_no]),
+            'recentPayments' => FeePayment::with('student:id,name')
+                ->latest('id')->limit(5)->get()
                 ->map(fn ($p) => ['id' => $p->id, 'student' => $p->student?->name, 'amount' => $p->amount,
                     'method' => $p->method, 'paid_at' => $p->paid_at->toDateString(), 'receipt_no' => $p->receipt_no]),
             'ledger' => LedgerEntry::whereDate('date', '>=', $month . '-01')
@@ -84,10 +163,13 @@ class MoneyController extends Controller
                     'amount' => $e->amount, 'date' => $e->date->toDateString(), 'note' => $e->note]),
             'report' => [
                 'funds' => $funds,
-                'invoice_total' => (int) $invoices->sum('amount'),
-                'discount_total' => (int) $invoices->sum('discount_amount'),
-                'collected' => (int) $invoices->sum('paid'),
-                'due_total' => (int) $invoices->sum('due'),
+                'invoice_total' => $invoiceTotal,
+                'discount_total' => $discountTotal,
+                'collected' => $collected,
+                'due_total' => max(0, $invoiceTotal - $discountTotal - $collected),
+                'defaulters_count' => $defaultersCount,
+                'today_collected' => $todayCollected,
+                'today_count' => $todayCount,
                 // All-time dues (every month), so old bills are never hidden.
                 'due_total_all' => FeeInvoice::dueSummary()['due_total'],
             ],

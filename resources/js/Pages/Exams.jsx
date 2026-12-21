@@ -1,6 +1,7 @@
 import Layout from '../Layouts/Layout';
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { bn, bnDate } from '../Components/ui';
 
 const DEPT = { hifz: 'হিফজ', kitab: 'কিতাব', alia: 'আলিয়া', nurani: 'নূরানি' };
 
@@ -9,25 +10,25 @@ export function ResultCards({ results }) {
     return (
         <div className="grid gap-3 mt-2">
             {results.map((r) => (
-                <div key={r.exam_id} className="rounded-xl border border-stone-200 p-3">
+                <div key={r.exam_id} className="rounded-xl border border-slate-200 p-3">
                     <div className="flex flex-wrap justify-between gap-2">
-                        <b>{r.exam_name} · {r.term} {r.student_id && <a className="underline text-emerald-800 text-sm" target="_blank" href={`/print/report-card/${r.exam_id}/${r.student_id}`}>🖨️ প্রিন্ট</a>}</b>
+                        <b>{r.exam_name} · {r.term} {r.student_id && <a className="font-bold text-[#0b6b57] text-sm" target="_blank" href={`/print/report-card/${r.exam_id}/${r.student_id}`}>🖨️ প্রিন্ট</a>}</b>
                         {!r.is_published && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-semibold">অপ্রকাশিত</span>}
                     </div>
                     <div className="mt-2 grid gap-1 text-sm">
                         {r.subjects.map((s) => (
-                            <div key={s.subject_id} className="flex justify-between border-b border-stone-100 py-1">
-                                <span>{s.subject} (মোট {s.total_marks})</span>
+                            <div key={s.subject_id} className="flex justify-between border-b border-slate-100 py-1">
+                                <span>{s.subject} (মোট {bn(s.total_marks)})</span>
                                 <span className={!s.entered ? 'opacity-50' : s.passed ? 'font-semibold' : 'font-semibold text-red-700'}>
-                                    {!s.entered ? 'নম্বর দেওয়া হয়নি' : s.is_absent ? 'অনুপস্থিত' : s.marks}
+                                    {!s.entered ? 'নম্বর দেওয়া হয়নি' : s.is_absent ? 'অনুপস্থিত' : bn(s.marks)}
                                 </span>
                             </div>
                         ))}
                     </div>
                     <div className="flex flex-wrap gap-2 text-sm mt-2">
-                        <span className="rounded-full bg-emerald-100 px-3 py-1 font-semibold">মোট {r.obtained}/{r.total_possible} · {r.percent}%</span>
-                        <span className="rounded-full bg-stone-200 px-3 py-1">গ্রেড {r.grade} · {r.division}</span>
-                        {r.position && <span className="rounded-full bg-[#c9a227]/30 px-3 py-1 font-semibold">মেধাক্রম {r.position}</span>}
+                        <span className="rounded-full bg-emerald-100 px-3 py-1 font-semibold">মোট {bn(r.obtained)}/{bn(r.total_possible)} · {bn(r.percent)}%</span>
+                        <span className="rounded-full bg-slate-200 px-3 py-1">গ্রেড {r.grade} · {r.division}</span>
+                        {r.position && <span className="rounded-full bg-emerald-100 px-3 py-1 font-semibold">মেধাক্রম {bn(r.position)}</span>}
                         <span className={`rounded-full px-3 py-1 font-semibold ${r.passed ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`}>
                             {r.complete ? (r.passed ? 'উত্তীর্ণ' : 'অকৃতকার্য') : 'সব বিষয়ের নম্বর বাকি'}
                         </span>
@@ -48,7 +49,7 @@ function CreateExam({ classes }) {
     const setSubject = (i, key, value) => form.setData('subjects',
         form.data.subjects.map((s, j) => (j === i ? { ...s, [key]: value } : s)));
     if (!open) return (
-        <button className="rounded-xl bg-[#062e22] text-white font-semibold px-4 py-3 w-full sm:w-auto"
+        <button className="rounded-xl bg-[#0b6b57] text-white font-semibold px-4 py-3 w-full sm:w-auto"
             onClick={() => setOpen(true)}>+ নতুন পরীক্ষা তৈরি</button>
     );
     return (
@@ -96,13 +97,13 @@ function CreateExam({ classes }) {
                         disabled={form.data.subjects.length === 1}>বাদ</button>
                 </div>
             ))}
-            <button type="button" className="rounded-lg bg-stone-200 px-3 py-2 font-semibold"
+            <button type="button" className="rounded-lg bg-slate-200 px-3 py-2 font-semibold"
                 onClick={() => form.setData('subjects', [...form.data.subjects, { name: '', total_marks: 100, pass_marks: '' }])}>
                 + আরেকটি বিষয়</button>
             {Object.values(form.errors).map((e, i) => <p key={i} className="text-red-700 text-sm">{e}</p>)}
             <div className="flex gap-2">
-                <button className="rounded-xl bg-[#062e22] text-white font-semibold px-5 py-3" disabled={form.processing}>তৈরি করুন</button>
-                <button type="button" className="rounded-xl bg-stone-200 px-5 py-3" onClick={() => setOpen(false)}>বাতিল</button>
+                <button className="rounded-xl bg-[#0b6b57] text-white font-semibold px-5 py-3" disabled={form.processing}>তৈরি করুন</button>
+                <button type="button" className="rounded-xl bg-slate-200 px-5 py-3" onClick={() => setOpen(false)}>বাতিল</button>
             </div>
         </form>
     );
@@ -133,20 +134,20 @@ function MarksEntry({ detail }) {
     };
     return (
         <div className="card mt-3">
-            <h2 className="font-bold text-lg">নম্বর দিন — {subject.name} (মোট {subject.total_marks}, পাস {subject.pass_marks})</h2>
+            <h2 className="font-bold text-lg">নম্বর দিন — {subject.name} (মোট {bn(subject.total_marks)}, পাস {bn(subject.pass_marks)})</h2>
             <div className="flex flex-wrap gap-2 mt-2">
                 {exam.subjects.map((s) => (
                     <button key={s.id} onClick={() => router.get('/exams', { exam_id: exam.id, subject_id: s.id }, { preserveScroll: true })}
-                        className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${s.id === subject.id ? 'bg-[#062e22] text-white' : 'bg-stone-200'}`}>
+                        className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${s.id === subject.id ? 'bg-[#0b6b57] text-white' : 'bg-emerald-50 text-[#084c3e]'}`}>
                         {s.name}</button>
                 ))}
             </div>
             <div className="grid gap-2 mt-3">
                 {students.map((s) => (
-                    <div key={s.id} className="flex items-center gap-2 border-b border-stone-100 pb-2">
+                    <div key={s.id} className="flex items-center gap-2 border-b border-slate-100 pb-2">
                         <div className="flex-1 min-w-0">
                             <div className="font-semibold truncate">{s.name}</div>
-                            <div className="text-xs opacity-60">ভর্তি {s.admission_no}{s.entered ? ' · নম্বর দেওয়া আছে' : ''}</div>
+                            <div className="text-xs opacity-60">{s.roll_no ? `রোল ${bn(s.roll_no)} · ` : ''}ভর্তি {bn(s.admission_no)}{s.entered ? ' · নম্বর দেওয়া আছে' : ''}</div>
                         </div>
                         <input type="number" min="0" max={subject.total_marks} inputMode="numeric"
                             className="!w-24 text-center font-bold" placeholder="নম্বর"
@@ -161,7 +162,7 @@ function MarksEntry({ detail }) {
                 {students.length === 0 && <p className="opacity-60">এই বিভাগ/শ্রেণিতে সক্রিয় ছাত্র নেই।</p>}
             </div>
             {error && <p className="text-red-700 text-sm mt-2">{error}</p>}
-            <button onClick={submit} className="sticky bottom-20 md:bottom-4 mt-3 w-full rounded-xl bg-[#c9a227] text-[#062e22] font-bold px-5 py-3.5 shadow">
+            <button onClick={submit} className="btn-go sticky bottom-24 md:bottom-4 mt-3 w-full shadow-lg">
                 নম্বর সংরক্ষণ করুন</button>
         </div>
     );
@@ -198,13 +199,13 @@ export default function Exams({ exams, detail, classes, canManage, canPublish })
                                 <div className="font-bold text-lg">{exam.name}</div>
                                 <div className="text-sm opacity-70">{exam.term} · {DEPT[exam.department]}
                                     {exam.class_name ? ` · ${exam.class_name}` : ''}
-                                    {exam.starts_on ? ` · ${exam.starts_on}${exam.ends_on ? ` — ${exam.ends_on}` : ''}` : ''}</div>
+                                    {exam.starts_on ? ` · ${bnDate(exam.starts_on)}${exam.ends_on ? ` — ${bnDate(exam.ends_on)}` : ''}` : ''}</div>
                             </div>
                             <span className={`rounded-full px-3 py-1 font-semibold ${exam.is_published ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
                                 {exam.is_published ? 'ফলাফল প্রকাশিত' : 'ফলাফল অপ্রকাশিত'}</span>
                         </div>
                         {canPublish ? (
-                            <button className="mt-3 w-full sm:w-auto rounded-xl bg-[#062e22] text-white font-semibold px-5 py-3"
+                            <button className="mt-3 w-full sm:w-auto rounded-xl bg-[#0b6b57] text-white font-semibold px-5 py-3"
                                 onClick={() => router.post(`/exams/${exam.id}/publish`, { is_published: !exam.is_published }, { preserveScroll: true })}>
                                 {exam.is_published ? 'ফলাফল অপ্রকাশিত করুন' : 'ফলাফল প্রকাশ করুন (গার্জিয়ান দেখতে পাবেন)'}
                             </button>
@@ -222,20 +223,20 @@ export default function Exams({ exams, detail, classes, canManage, canPublish })
                             ? <p className="opacity-60 text-sm mt-1">সব বিষয়ের নম্বর দেওয়া হলে মেধা তালিকা আসবে।</p>
                             : <div className="grid gap-1 mt-2">
                                 {detail.merit.map((c) => (
-                                    <div key={c.student_id} className="flex flex-wrap justify-between gap-2 border-b border-stone-100 py-1.5">
-                                        <span><b>{c.position}.</b> {c.student_name} <span className="opacity-60 text-sm">({c.admission_no})</span></span>
-                                        <span className="text-sm font-semibold">{c.obtained}/{c.total_possible} · {c.percent}% · {c.grade} · {c.division}
+                                    <div key={c.student_id} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 py-1.5">
+                                        <span><b>{bn(c.position)}.</b> {c.student_name} <span className="opacity-60 text-sm">({c.roll_no ? `রোল ${bn(c.roll_no)} · ` : ''}ভর্তি {bn(c.admission_no)})</span></span>
+                                        <span className="text-sm font-semibold">{bn(c.obtained)}/{bn(c.total_possible)} · {bn(c.percent)}% · {c.grade} · {c.division}
                                             {!c.passed && <span className="text-red-700"> · অকৃতকার্য</span>}</span>
                                     </div>
                                 ))}
                             </div>}
                     </div>
                     <div className="card mt-3">
-                        <h2 className="font-bold text-lg">রিপোর্ট কার্ড {card && <a className="underline text-emerald-800 text-sm" target="_blank" href={`/print/report-card/${exam.id}/${card.student_id}`}>🖨️ প্রিন্ট / PDF</a>}</h2>
+                        <h2 className="font-bold text-lg">রিপোর্ট কার্ড {card && <a className="font-bold text-[#0b6b57] text-sm" target="_blank" href={`/print/report-card/${exam.id}/${card.student_id}`}>🖨️ প্রিন্ট / PDF</a>}</h2>
                         <label className="text-sm font-semibold block mt-2 max-w-sm">ছাত্র বাছুন
                             <select value={card?.student_id || ''} onChange={(e) => setCardStudent(e.target.value)}>
                                 {detail.report_cards.map((c) => (
-                                    <option key={c.student_id} value={c.student_id}>{c.student_name} ({c.admission_no})</option>
+                                    <option key={c.student_id} value={c.student_id}>{c.student_name} ({c.roll_no ? `রোল ${bn(c.roll_no)}` : `ভর্তি ${bn(c.admission_no)}`})</option>
                                 ))}
                             </select></label>
                         {card && <ResultCards results={[{ ...card, exam_id: exam.id, exam_name: exam.name, term: exam.term, is_published: exam.is_published }]} />}

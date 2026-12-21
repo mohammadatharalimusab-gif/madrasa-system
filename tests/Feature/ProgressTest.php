@@ -59,7 +59,7 @@ class ProgressTest extends TestCase
             ->has('students', 3) // inactive excluded
             ->where('summary.entered', 1)->where('summary.remaining', 2)
             ->where('students.0.entries.0.type', 'sabak')
-            ->where('students.0.entries.0.range', 'পারা 5 · পৃষ্ঠা 82–83 · আয়াত 1–20'));
+            ->where('students.0.entries.0.range', 'পারা ৫ · পৃষ্ঠা ৮২–৮৩ · আয়াত ১–২০'));
     }
 
     public function test_principal_can_record_and_same_day_same_type_updates_not_duplicates(): void
