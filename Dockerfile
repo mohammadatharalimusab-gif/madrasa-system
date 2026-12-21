@@ -19,8 +19,10 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction --no-script
 COPY . .
 COPY --from=assets /app/public/build public/build
 COPY --from=assets /app/public/fonts public/fonts
-RUN cp -n .env.example .env; php artisan package:discover --ansi || true; \
+RUN rm -f bootstrap/cache/*.php; \
+    cp -n .env.example .env; \
     mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache database; \
+    php artisan package:discover --ansi; \
     chmod -R 777 storage bootstrap/cache database
 EXPOSE 10000
 CMD ["sh","start.sh"]
